@@ -9,7 +9,7 @@ from app.services.analyzer import analyze_with_llm, match_resume_to_job
 app = FastAPI(
     title="TalentAI Resume Analyzer",
     description="An AI-assisted API for resume information extraction and explainable job-skill matching.",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 
@@ -20,19 +20,23 @@ def health_check():
 
 @app.post("/api/v1/resumes/analyze", response_model=CandidateProfile, tags=["resumes"])
 async def analyze_resume(file: UploadFile = File(...)):
-    if file.content_type != "application/pdf":
-        raise HTTPException(status_code=415, detail="Only PDF files are supported.")
-
     max_size = int(os.getenv("MAX_UPLOAD_SIZE_MB", "5")) * 1024 * 1024
     content = await file.read(max_size + 1)
+
     if len(content) > max_size:
         raise HTTPException(status_code=413, detail="File exceeds the upload size limit.")
     if not content:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=415, detail="The uploaded file is not a valid PDF.")
 
     try:
         with fitz.open(stream=content, filetype="pdf") as document:
+            if document.page_count == 0:
+                raise HTTPException(status_code=422, detail="The PDF has no pages.")
             text = "\n".join(page.get_text() for page in document)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=400, detail="The PDF could not be read.") from exc
 
@@ -42,7 +46,10 @@ async def analyze_resume(file: UploadFile = File(...)):
     try:
         return analyze_with_llm(text)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail="Resume analysis provider failed. Check API configuration and try again.") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Resume analysis provider failed. Check API configuration and try again.",
+        ) from exc
 
 
 @app.post("/api/v1/matches", response_model=MatchResponse, tags=["matching"])
