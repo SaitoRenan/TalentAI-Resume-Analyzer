@@ -1,0 +1,153 @@
+# TalentAI — Resume Analyzer
+
+An AI-assisted resume analysis and job-match API built with **Python, FastAPI, and OpenAI**. It extracts structured information from PDF resumes, identifies skills, and compares a candidate profile with a job description.
+
+> Portfolio project: designed to demonstrate API engineering, document processing, LLM integration, validation, testing, and privacy-aware data handling. It is not an automated hiring decision system.
+
+## Features
+
+- Upload a PDF resume and extract its text.
+- Generate a structured candidate profile (skills, experience summary, education) using an LLM when configured.
+- Run a deterministic skills-based analysis when no LLM API key is configured.
+- Compare a resume with a job description and return an explainable match score, matched skills, and missing skills.
+- Interactive API documentation with Swagger UI.
+- Input validation, clear error responses, automated tests, and Docker support.
+- Uploaded documents are processed in memory and are not persisted by the API.
+
+## Tech stack
+
+- Python 3.11+
+- FastAPI + Pydantic
+- PyMuPDF for PDF text extraction
+- OpenAI API (optional; configured through environment variables)
+- pytest + HTTPX
+- Docker
+
+## Quick start
+
+### 1. Create an environment
+
+```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+```
+
+### 2. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Set `OPENAI_API_KEY` to enable LLM-based profile extraction. The API also works without a key using its deterministic baseline. Never commit real API keys.
+
+### 4. Run the API
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Open [http://localhost:8000/docs](http://localhost:8000/docs) for interactive documentation.
+
+## API endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Health check |
+| POST | `/api/v1/resumes/analyze` | Analyze a PDF resume |
+| POST | `/api/v1/matches` | Compare resume text with a job description |
+
+### Analyze a resume
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/resumes/analyze" \
+  -F "file=@resume.pdf"
+```
+
+### Match a resume to a job
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/matches" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "resume_text": "Python developer with FastAPI, SQL and Docker experience.",
+    "job_description": "We are looking for a Python engineer with FastAPI, PostgreSQL and Docker."
+  }'
+```
+
+## Example response
+
+```json
+{
+  "match_score": 66.7,
+  "matched_skills": ["python", "fastapi", "docker"],
+  "missing_skills": ["postgresql"],
+  "detected_resume_skills": ["python", "fastapi", "sql", "docker"],
+  "job_required_skills": ["python", "fastapi", "docker", "postgresql"],
+  "explanation": "The score is based on overlap between detected skills and skills found in the job description."
+}
+```
+
+Scores are simple skill-overlap indicators, not predictions of job performance or suitability. The system should support human review, never replace it.
+
+## Docker
+
+```bash
+docker build -t talentai-api .
+docker run --rm -p 8000:8000 --env-file .env talentai-api
+```
+
+## Run tests
+
+```bash
+pytest -q
+```
+
+## Project structure
+
+```text
+app/
+  __init__.py
+  main.py
+  schemas.py
+  services/
+    __init__.py
+    analyzer.py
+tests/
+  test_api.py
+.env.example
+.gitignore
+Dockerfile
+requirements.txt
+```
+
+## Privacy and responsible use
+
+- Resume content can contain personal data. Use synthetic or consented documents when testing.
+- Files are read in memory and are not saved to disk by this application.
+- Do not upload resumes without the candidate's permission.
+- AI-generated summaries can be inaccurate and must be checked by a person.
+- Do not use the match score as the sole basis for hiring, rejection, ranking, or other consequential decisions.
+- This project does not infer protected traits or make hiring decisions.
+
+## Roadmap
+
+- [ ] Add multilingual skill dictionaries.
+- [ ] Add optional PostgreSQL persistence with explicit consent and retention controls.
+- [ ] Add evaluation datasets and precision/recall metrics for extraction quality.
+- [ ] Add rate limiting and authentication for production deployments.
+- [ ] Add a small web client for interactive demonstrations.
+
+## Author
+
+**Renan Saito** — IT Technician and Full Stack Developer, interested in Artificial Intelligence and practical software engineering.
+
+GitHub: [@SaitoRenan](https://github.com/SaitoRenan)
