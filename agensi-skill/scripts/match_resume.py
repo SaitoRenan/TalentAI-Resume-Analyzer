@@ -19,7 +19,9 @@ def find_terms(text):
     normalized = text.lower()
     found = []
     for term in sorted(SKILL_TERMS, key=len, reverse=True):
-        pattern = r"(?<![a-z0-9+#.])" + re.escape(term) + r"(?![a-z0-9+#.])"
+        # Allow punctuation after a term (e.g. "Docker.") while preserving
+        # boundaries around tokens such as C# and .NET.
+        pattern = r"(?<![a-z0-9+#])" + re.escape(term) + r"(?![a-z0-9+#])"
         if re.search(pattern, normalized):
             found.append(term)
     return sorted(set(found))
