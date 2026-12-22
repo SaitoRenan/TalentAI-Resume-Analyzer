@@ -12,6 +12,8 @@ An AI-assisted resume analysis and job-match API built with **Python, FastAPI, a
 - Compare a resume with a job description and return an explainable match score, matched skills, and missing skills.
 - Interactive API documentation with Swagger UI.
 - Input validation, clear error responses, automated tests, and Docker support.
+- Works with resumes and job descriptions in English and Brazilian Portuguese.
+- Recognizes common spellings of the same skill (`Postgres`/`PostgreSQL`, `React.js`/`React`).
 - Uploaded documents are processed in memory and are not persisted by the API.
 
 ## Tech stack
@@ -47,7 +49,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set `OPENAI_API_KEY` to enable LLM-based profile extraction. The API also works without a key using its deterministic baseline. Never commit real API keys.
+Set `OPENAI_API_KEY` to enable LLM-based profile extraction. The API also works without a key using its deterministic baseline, and falls back to it if the LLM call fails. The `extraction_method` field tells you which one ran: `openai`, `baseline`, or `baseline_fallback`. Never commit real API keys.
 
 ### 4. Run the API
 
@@ -87,12 +89,12 @@ curl -X POST "http://localhost:8000/api/v1/matches" \
 
 ```json
 {
-  "match_score": 66.7,
-  "matched_skills": ["python", "fastapi", "docker"],
+  "match_score": 75.0,
+  "matched_skills": ["docker", "fastapi", "python"],
   "missing_skills": ["postgresql"],
-  "detected_resume_skills": ["python", "fastapi", "sql", "docker"],
-  "job_required_skills": ["python", "fastapi", "docker", "postgresql"],
-  "explanation": "The score is based on overlap between detected skills and skills found in the job description."
+  "detected_resume_skills": ["docker", "fastapi", "python", "sql"],
+  "job_required_skills": ["docker", "fastapi", "postgresql", "python"],
+  "explanation": "The score represents the percentage of detected job-description skills also found in the resume text. ..."
 }
 ```
 
@@ -121,11 +123,15 @@ app/
   services/
     __init__.py
     analyzer.py
+    skills.py
 tests/
+  conftest.py
   test_api.py
+  test_analyzer.py
 .env.example
 .gitignore
 Dockerfile
+pytest.ini
 requirements.txt
 ```
 
@@ -140,7 +146,6 @@ requirements.txt
 
 ## Roadmap
 
-- [ ] Add multilingual skill dictionaries.
 - [ ] Add optional PostgreSQL persistence with explicit consent and retention controls.
 - [ ] Add evaluation datasets and precision/recall metrics for extraction quality.
 - [ ] Add rate limiting and authentication for production deployments.

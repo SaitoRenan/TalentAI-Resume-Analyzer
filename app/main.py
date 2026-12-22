@@ -1,15 +1,19 @@
 import os
 
-import fitz
+import pymupdf
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from app.schemas import CandidateProfile, MatchRequest, MatchResponse
-from app.services.analyzer import analyze_with_llm, match_resume_to_job
+from app.services.analyzer import analyze_resume, match_resume_to_job
+
+load_dotenv()
 
 app = FastAPI(
     title="TalentAI Resume Analyzer",
     description="An AI-assisted API for resume information extraction and explainable job-skill matching.",
-    version="1.1.0",
+    version="1.2.0",
 )
 
 
@@ -19,7 +23,7 @@ def health_check():
 
 
 @app.post("/api/v1/resumes/analyze", response_model=CandidateProfile, tags=["resumes"])
-async def analyze_resume(file: UploadFile = File(...)):
+async def analyze_resume_file(file: UploadFile = File(...)):
     max_size = int(os.getenv("MAX_UPLOAD_SIZE_MB", "5")) * 1024 * 1024
     content = await file.read(max_size + 1)
 
@@ -31,7 +35,9 @@ async def analyze_resume(file: UploadFile = File(...)):
         raise HTTPException(status_code=415, detail="The uploaded file is not a valid PDF.")
 
     try:
-        with fitz.open(stream=content, filetype="pdf") as document:
+        with pymupdf.open(stream=content, filetype="pdf") as document:
+            if document.needs_pass:
+                raise HTTPException(status_code=422, detail="The PDF is password-protected.")
             if document.page_count == 0:
                 raise HTTPException(status_code=422, detail="The PDF has no pages.")
             text = "\n".join(page.get_text() for page in document)
@@ -43,13 +49,8 @@ async def analyze_resume(file: UploadFile = File(...)):
     if not text.strip():
         raise HTTPException(status_code=422, detail="No readable text found. Scanned PDFs require OCR.")
 
-    try:
-        return analyze_with_llm(text)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Resume analysis provider failed. Check API configuration and try again.",
-        ) from exc
+    # The LLM call blocks, so it runs in a thread to keep the API responsive.
+    return await run_in_threadpool(analyze_resume, text)
 
 
 @app.post("/api/v1/matches", response_model=MatchResponse, tags=["matching"])

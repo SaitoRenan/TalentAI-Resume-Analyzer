@@ -1,3 +1,4 @@
+import pymupdf
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -39,3 +40,46 @@ def test_resume_endpoint_rejects_non_pdf():
         files={"file": ("resume.txt", b"hello world", "text/plain")},
     )
     assert response.status_code == 415
+
+
+def _pdf(text, **save_options):
+    document = pymupdf.open()
+    document.new_page().insert_text((50, 60), text)
+    return document.tobytes(**save_options)
+
+
+def _upload(content):
+    return client.post(
+        "/api/v1/resumes/analyze",
+        files={"file": ("resume.pdf", content, "application/pdf")},
+    )
+
+
+def test_resume_endpoint_analyzes_pdf():
+    response = _upload(_pdf("Ana Souza\nJunior Developer\nPython, C#, SQL."))
+    assert response.status_code == 200
+    assert response.json()["skills"] == ["c#", "python", "sql"]
+    assert response.json()["extraction_method"] == "baseline"
+
+
+def test_resume_endpoint_rejects_pdf_without_text():
+    assert _upload(_pdf("")).status_code == 422
+
+
+def test_resume_endpoint_rejects_password_protected_pdf():
+    content = _pdf("secret", encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="1234", owner_pw="1234")
+    response = _upload(content)
+    assert response.status_code == 422
+    assert "password" in response.json()["detail"]
+
+
+def test_readme_example():
+    response = client.post(
+        "/api/v1/matches",
+        json={
+            "resume_text": "Python developer with FastAPI, SQL and Docker experience.",
+            "job_description": "We are looking for a Python engineer with FastAPI, PostgreSQL and Docker.",
+        },
+    )
+    assert response.json()["match_score"] == 75.0
+    assert response.json()["missing_skills"] == ["postgresql"]
