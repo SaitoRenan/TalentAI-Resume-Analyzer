@@ -17,6 +17,12 @@ from app.services.skills import find_skills
         ("Experiência com APIs REST", ["rest api"]),
         ("JavaScript only", ["javascript"]),
         ("The rest of the team uses the internet", []),
+        ("We react to customer needs", []),
+        ("React and Vue.js", ["react", "vue"]),
+        ("Skills: machine\nlearning, SQL\nServer", ["machine learning", "sql", "sql server"]),
+        ("Python3, Java 8 and .NET8", [".net", "java", "python"]),
+        ("C#.NET", [".net", "c#"]),
+        ("sklearn, Node JS, Amazon Web Services", ["aws", "node.js", "scikit-learn"]),
     ],
 )
 def test_find_skills(text, expected):
@@ -30,6 +36,18 @@ def test_baseline_understands_portuguese():
     assert profile["experience"] == ["Estágio como desenvolvedora back-end"]
     assert profile["education"] == ["Instituto Federal, Técnico em Informática"]
     assert profile["skills"] == ["python"]
+
+
+@pytest.mark.parametrize(
+    ("resume", "job"),
+    [("PostgreSQL", "SQL knowledge"), ("ASP.NET Core", "Requires .NET"), ("GitHub", "Git")],
+)
+def test_specific_skill_covers_the_general_one(resume, job):
+    assert analyzer.match_resume_to_job(resume, job)["match_score"] == 100.0
+
+
+def test_general_skill_does_not_cover_the_specific_one():
+    assert analyzer.match_resume_to_job("SQL", "PostgreSQL")["match_score"] == 0.0
 
 
 def test_job_without_known_skills_is_explained():

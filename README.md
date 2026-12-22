@@ -17,7 +17,7 @@ An AI-assisted resume analysis and job-match API built with **Python, FastAPI, a
 - Input validation, clear error responses, automated tests, and Docker support.
 - Works with resumes and job descriptions in English and Brazilian Portuguese.
 - Recognizes common spellings of the same skill (`Postgres`/`PostgreSQL`, `React.js`/`React`).
-- Uploaded documents are processed in memory and are not persisted by the API.
+- Uploaded documents are not kept by the API after the request.
 
 ## Tech stack
 
@@ -144,7 +144,9 @@ requirements.txt
 ## Privacy and responsible use
 
 - Resume content can contain personal data. Use synthetic or consented documents when testing.
-- Files are read in memory and are not saved to disk by this application.
+- The application does not keep uploaded files. The web framework may use a temporary file for larger uploads while the request runs.
+- When `OPENAI_API_KEY` is set, up to 18,000 characters of the resume text, including personal data, are sent to OpenAI. Leave the key empty to keep the analysis local.
+- Skill detection is keyword based and does not understand negation: "no Java required" still counts as Java.
 - Do not upload resumes without the candidate's permission.
 - AI-generated summaries can be inaccurate and must be checked by a person.
 - Do not use the match score as the sole basis for hiring, rejection, ranking, or other consequential decisions.

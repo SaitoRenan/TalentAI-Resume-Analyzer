@@ -5,18 +5,18 @@ import re
 
 from openai import OpenAI
 
-from app.services.skills import find_skills, normalize
+from app.services.skills import add_implied_skills, find_skills, normalize
 
 logger = logging.getLogger(__name__)
 
 # Written without accents because lines are normalized before the search.
 EDUCATION_WORDS = re.compile(
     r"\b(university|college|institute|bachelor|degree|education|school|diploma|"
-    r"universidade|faculdade|instituto|bacharelado|graduacao|formacao|ensino|escola|curso|tecnico em)\b"
+    r"universidade|faculdade|instituto|bacharelado|graduacao|graduando|graduanda|licenciatura|tecnologo|tecnologa|formacao|ensino|escola|colegio|curso|tecnico em)\b"
 )
 EXPERIENCE_WORDS = re.compile(
     r"\b(developer|engineer|intern|internship|experience|worked|"
-    r"desenvolvedora?|engenheir[oa]|estagi[oa]|estagiari[oa]|experiencia|trabalhei|atuei)\b"
+    r"desenvolvedora?|programadora?|analista|engenheir[oa]|estagi[oa]|estagiari[oa]|experiencia|trabalhei|atuei)\b"
 )
 
 
@@ -99,7 +99,7 @@ def analyze_resume(text: str) -> dict:
 
 
 def match_resume_to_job(resume_text: str, job_description: str) -> dict:
-    resume_skills = find_skills(resume_text)
+    resume_skills = add_implied_skills(find_skills(resume_text))
     job_skills = find_skills(job_description)
     matched = sorted(set(resume_skills) & set(job_skills))
     missing = sorted(set(job_skills) - set(resume_skills))

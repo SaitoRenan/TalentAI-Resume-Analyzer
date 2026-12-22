@@ -45,7 +45,7 @@
       <p class="error" id="error" role="alert"></p>
     </form>
     <section class="panel" aria-live="polite">
-      <p class="soft" id="empty">The result appears here. The PDF is read in memory and is not saved.</p>
+      <p class="soft" id="empty">The result appears here. This app does not keep the PDF. If the server has an OpenAI key, the resume text is sent to OpenAI for analysis.</p>
       <div id="result" hidden>
         <p class="score" id="score"></p>
         <meter id="meter" min="0" max="100" aria-label="Match score"></meter>
@@ -77,7 +77,8 @@ function fill(id, items) {
   }));
 }
 
-function errorMessage(body) {
+function errorMessage(status, body) {
+  if (status >= 500) return "The server failed to process the request. Try again.";
   if (typeof body?.detail === "string") return body.detail;
   return "Check the PDF and write a job description of at least 20 characters.";
 }
@@ -85,12 +86,17 @@ function errorMessage(body) {
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   $("error").textContent = "";
+  $("result").hidden = true;
+  $("empty").hidden = false;
   $("submit").disabled = true;
   $("submit").textContent = "Comparing...";
   try {
-    const response = await fetch("/api/v1/resumes/match", { method: "POST", body: new FormData(event.target) });
+    // Browsers send line breaks as two characters, which could exceed the API limit.
+    const data = new FormData(event.target);
+    data.set("job_description", $("job").value.replace(/\s+/g, " ").trim());
+    const response = await fetch("/api/v1/resumes/match", { method: "POST", body: data });
     const body = await response.json().catch(() => null);
-    if (!response.ok || !body) throw new Error(errorMessage(body));
+    if (!response.ok || !body) throw new Error(errorMessage(response.status, body));
     const { profile, match } = body;
     $("score").textContent = match.job_required_skills.length ? `${match.match_score}%` : "No score";
     $("meter").value = match.match_score;

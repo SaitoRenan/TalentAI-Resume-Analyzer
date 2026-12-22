@@ -1,7 +1,8 @@
 import pymupdf
+import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import MAX_UPLOAD_BYTES, app, read_upload_limit_mb
 from app.services.analyzer import match_resume_to_job
 
 client = TestClient(app)
@@ -115,3 +116,20 @@ def test_match_pdf_requires_a_job_description():
 
 def test_resume_endpoint_rejects_corrupted_pdf():
     assert _upload(b"%PDF-1.7 not really a pdf").status_code in (400, 422)
+
+
+def test_oversized_upload_is_rejected():
+    assert _upload(b"%PDF-" + b"0" * MAX_UPLOAD_BYTES).status_code == 413
+    assert _upload(b"%PDF-" + b"0" * (MAX_UPLOAD_BYTES * 2)).status_code == 413
+
+
+@pytest.mark.parametrize("value", ["abc", "0.5", "0", "-1"])
+def test_invalid_upload_limit_stops_the_startup(monkeypatch, value):
+    monkeypatch.setenv("MAX_UPLOAD_SIZE_MB", value)
+    with pytest.raises(RuntimeError):
+        read_upload_limit_mb()
+
+
+def test_empty_upload_limit_uses_the_default(monkeypatch):
+    monkeypatch.setenv("MAX_UPLOAD_SIZE_MB", "")
+    assert read_upload_limit_mb() == 5
