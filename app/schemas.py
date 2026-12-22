@@ -21,3 +21,8 @@ class MatchResponse(BaseModel):
     detected_resume_skills: list[str] = Field(default_factory=list)
     job_required_skills: list[str] = Field(default_factory=list)
     explanation: str
+
+
+class ResumeMatchResponse(BaseModel):
+    profile: CandidateProfile
+    match: MatchResponse

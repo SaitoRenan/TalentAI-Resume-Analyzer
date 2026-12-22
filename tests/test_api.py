@@ -83,3 +83,35 @@ def test_readme_example():
     )
     assert response.json()["match_score"] == 75.0
     assert response.json()["missing_skills"] == ["postgresql"]
+
+
+def test_index_page_is_served():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "TalentAI" in response.text
+
+
+def test_match_pdf_against_job():
+    response = client.post(
+        "/api/v1/resumes/match",
+        files={"file": ("resume.pdf", _pdf("Ana Souza\nPython, SQL."), "application/pdf")},
+        data={"job_description": "We need Python, SQL, Docker and AWS experience."},
+    )
+    body = response.json()
+    assert response.status_code == 200
+    assert body["match"]["match_score"] == 50.0
+    assert body["match"]["missing_skills"] == ["aws", "docker"]
+    assert body["profile"]["skills"] == ["python", "sql"]
+
+
+def test_match_pdf_requires_a_job_description():
+    response = client.post(
+        "/api/v1/resumes/match",
+        files={"file": ("resume.pdf", _pdf("Python"), "application/pdf")},
+        data={"job_description": "short"},
+    )
+    assert response.status_code == 422
+
+
+def test_resume_endpoint_rejects_corrupted_pdf():
+    assert _upload(b"%PDF-1.7 not really a pdf").status_code in (400, 422)

@@ -4,8 +4,11 @@ An AI-assisted resume analysis and job-match API built with **Python, FastAPI, a
 
 > Portfolio project: designed to demonstrate API engineering, document processing, LLM integration, validation, testing, and privacy-aware data handling. It is not an automated hiring decision system.
 
+![TalentAI web page comparing a sample resume with a job description](docs/screenshot.png)
+
 ## Features
 
+- Web page to upload a resume, paste a job description, and see matched and missing skills.
 - Upload a PDF resume and extract its text.
 - Generate a structured candidate profile (skills, experience summary, education) using an LLM when configured.
 - Run a deterministic skills-based analysis when no LLM API key is configured.
@@ -57,7 +60,7 @@ Set `OPENAI_API_KEY` to enable LLM-based profile extraction. The API also works 
 uvicorn app.main:app --reload
 ```
 
-Open [http://localhost:8000/docs](http://localhost:8000/docs) for interactive documentation.
+Open [http://localhost:8000](http://localhost:8000) for the web page, or [http://localhost:8000/docs](http://localhost:8000/docs) for the interactive API documentation.
 
 ## API endpoints
 
@@ -65,6 +68,7 @@ Open [http://localhost:8000/docs](http://localhost:8000/docs) for interactive do
 |---|---|---|
 | GET | `/health` | Health check |
 | POST | `/api/v1/resumes/analyze` | Analyze a PDF resume |
+| POST | `/api/v1/resumes/match` | Compare a PDF resume with a job description |
 | POST | `/api/v1/matches` | Compare resume text with a job description |
 
 ### Analyze a resume
@@ -120,6 +124,8 @@ app/
   __init__.py
   main.py
   schemas.py
+  static/
+    index.html
   services/
     __init__.py
     analyzer.py
@@ -149,7 +155,6 @@ requirements.txt
 - [ ] Add optional PostgreSQL persistence with explicit consent and retention controls.
 - [ ] Add evaluation datasets and precision/recall metrics for extraction quality.
 - [ ] Add rate limiting and authentication for production deployments.
-- [ ] Add a small web client for interactive demonstrations.
 
 ## Author
 
